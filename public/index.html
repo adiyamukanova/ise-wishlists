@@ -159,7 +159,10 @@
   footer a{color:#b9c6e4}
   .loader{display:flex;justify-content:center;padding:60px;font-size:40px;animation:spin 2s linear infinite}
   @keyframes spin{to{transform:rotate(360deg)}}
-  .countdown{display:flex;gap:10px;justify-content:center;margin-top:22px}
+  .dl-label{margin-top:24px;color:var(--muted);font-size:14px}
+  .dl-label b{color:var(--gold)}
+  .deadline{display:inline-block;margin-top:24px;padding:12px 18px;color:var(--gold);font-weight:700}
+  .countdown{display:flex;gap:10px;justify-content:center;margin-top:12px}
   .countdown div{min-width:68px;padding:10px 8px;text-align:center}
   .countdown b{display:block;font-size:24px;font-family:'Playfair Display',serif}
   .countdown small{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.1em}
@@ -225,6 +228,8 @@
 })();
 
 /* ================= State & API ================= */
+const DEADLINE = Date.parse('2026-12-25T13:00:00+05:00');
+const isClosed = () => Date.now() >= DEADLINE;
 const EMOJIS = ['🎅','🤶','🦌','⛄','🎄','🎁','❄️','🧸','🍪','⭐','🔔','🦊','🐧','🍊','☕','🎓'];
 const LS = { get(k,d){ try{ return JSON.parse(localStorage.getItem(k)) ?? d; }catch{ return d; } }, set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch{} } };
 let state = { people: [], loaded: false, q: '' };
@@ -296,9 +301,11 @@ function compressImage(file, max=1100, q=0.82){
 
 /* ================= Views ================= */
 function countdown(){
-  const now = new Date(); const ny = new Date(now.getFullYear()+1, 0, 1); let d = ny - now;
+  let d = DEADLINE - Date.now();
+  if (d <= 0) return `<div class="deadline glass">⏰ Приём вишлистов закрыт · дедлайн был 25 декабря в 13:00</div>`;
   const D = Math.floor(d/864e5); d -= D*864e5; const H = Math.floor(d/36e5); d -= H*36e5; const M = Math.floor(d/6e4);
-  return `<div class="countdown"><div class="glass"><b>${D}</b><small>${plural(D,['день','дня','дней'])}</small></div><div class="glass"><b>${H}</b><small>${plural(H,['час','часа','часов'])}</small></div><div class="glass"><b>${M}</b><small>${plural(M,['минута','минуты','минут'])}</small></div></div>`;
+  return `<div class="dl-label">⏰ Дедлайн: <b>25 декабря, 13:00</b> — успей заполнить вишлист!</div>
+  <div class="countdown"><div class="glass"><b>${D}</b><small>${plural(D,['день','дня','дней'])}</small></div><div class="glass"><b>${H}</b><small>${plural(H,['час','часа','часов'])}</small></div><div class="glass"><b>${M}</b><small>${plural(M,['минута','минуты','минут'])}</small></div></div>`;
 }
 
 function renderHome(){
@@ -313,8 +320,8 @@ function renderHome(){
     <p class="sub">Создай свой новогодний вишлист, добавь желания с описанием, ссылкой и фото — и пусть Тайный Санта точно знает, что тебя порадует 🎁</p>
     <div class="cta">
       ${me
-        ? `<a class="btn btn-gold" href="#/p/${me.id}">${esc(me.emoji)} Мой вишлист</a><button class="btn btn-glass" data-act="add-item">＋ Добавить желание</button>`
-        : `<button class="btn btn-gold" data-act="create">🎄 Создать свой вишлист</button><button class="btn btn-glass" data-act="login">Уже есть? Войти</button>`}
+        ? `<a class="btn btn-gold" href="#/p/${me.id}">${esc(me.emoji)} Мой вишлист</a>${isClosed() ? '' : '<button class="btn btn-glass" data-act="add-item">＋ Добавить желание</button>'}`
+        : `${isClosed() ? '' : '<button class="btn btn-gold" data-act="create">🎄 Создать свой вишлист</button>'}<button class="btn btn-glass" data-act="login">${isClosed() ? 'Войти в свой вишлист' : 'Уже есть? Войти'}</button>`}
     </div>
     ${countdown()}
   </header>
@@ -351,7 +358,7 @@ function renderPerson(pid){
       ${p.bio ? `<div class="bio">${esc(p.bio)}</div>` : ''}
     </div>
     <div class="actions">
-      ${mine ? `<button class="btn btn-gold" data-act="add-item">＋ Добавить желание</button>
+      ${mine ? `${isClosed() ? '' : '<button class="btn btn-gold" data-act="add-item">＋ Добавить желание</button>'}
                 <button class="btn btn-glass btn-sm" data-act="edit-me">✏️ Профиль</button>
                 <button class="btn btn-glass btn-sm" data-act="share">🔗 Ссылка</button>
                 <button class="btn btn-glass btn-sm" data-act="logout">Выйти</button>`
@@ -360,7 +367,7 @@ function renderPerson(pid){
     </div>
   </section>
   ${p.items.length ? `<div class="items">${p.items.map(it => itemCard(p, it, mine)).join('')}</div>`
-    : `<div class="empty glass" style="margin-top:24px"><div class="big">🎁</div>${mine ? 'Добавь своё первое желание!' : 'Здесь пока нет желаний'}${mine ? `<div style="margin-top:16px"><button class="btn btn-gold" data-act="add-item">＋ Добавить желание</button></div>` : ''}</div>`}
+    : `<div class="empty glass" style="margin-top:24px"><div class="big">🎁</div>${mine ? 'Добавь своё первое желание!' : 'Здесь пока нет желаний'}${mine && !isClosed() ? `<div style="margin-top:16px"><button class="btn btn-gold" data-act="add-item">＋ Добавить желание</button></div>` : ''}</div>`}
   ${footer()}`;
 }
 
@@ -526,11 +533,11 @@ document.addEventListener('click', async e => {
   const act = a.dataset.act; const me = session && state.people.find(p => p.id === session.personId);
   const p = state.people.find(x => x.id === route().id);
   switch (act) {
-    case 'create': profileForm(); break;
+    case 'create': if (isClosed()) return toast('Дедлайн прошёл — новые вишлисты не принимаются'); profileForm(); break;
     case 'login': loginForm(a.dataset.pid); break;
     case 'edit-me': me && profileForm(me); break;
     case 'logout': session = null; LS.set('iseSession', null); toast('Вы вышли'); render(); break;
-    case 'add-item': if (!session) return profileForm(); itemForm(); break;
+    case 'add-item': if (isClosed()) return toast('Дедлайн прошёл — новые желания не принимаются'); if (!session) return profileForm(); itemForm(); break;
     case 'edit-item': itemForm(me.items.find(i => i.id === a.dataset.id)); break;
     case 'del-item':
       if (await confirmBox('Удалить желание?', 'Это действие нельзя отменить.')) {

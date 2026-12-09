@@ -1,4 +1,4 @@
-import { redis, K, newId, hashPin, clip, send, guard, authPerson, publicPerson, body } from '../lib/db.js';
+import { redis, K, newId, hashPin, clip, send, guard, authPerson, publicPerson, body, closed, CLOSED_MSG } from '../lib/db.js';
 
 const EMOJIS = ['🎅', '🤶', '🦌', '⛄', '🎄', '🎁', '❄️', '🧸', '🍪', '⭐', '🔔', '🦊', '🐧', '🍊', '☕', '🎓'];
 
@@ -7,6 +7,7 @@ export default async function handler(req, res) {
   const b = body(req);
   try {
     if (req.method === 'POST') {
+      if (closed()) return send(res, 403, { error: CLOSED_MSG });
       const name = clip(b.name, 60);
       const pin = String(b.pin || '').trim();
       if (!name) return send(res, 400, { error: 'Введите имя' });

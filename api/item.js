@@ -1,4 +1,4 @@
-import { redis, K, newId, clip, cleanLink, validImage, parse, send, guard, authPerson, publicItem, body } from '../lib/db.js';
+import { redis, K, newId, clip, cleanLink, validImage, parse, send, guard, authPerson, publicItem, body, closed, CLOSED_MSG } from '../lib/db.js';
 
 export default async function handler(req, res) {
   if (!guard(res)) return;
@@ -8,6 +8,7 @@ export default async function handler(req, res) {
     const b = body(req);
 
     if (req.method === 'POST') {
+      if (closed()) return send(res, 403, { error: CLOSED_MSG });
       const title = clip(b.title, 120);
       if (!title) return send(res, 400, { error: 'Введите название желания' });
       if (b.image && !validImage(b.image)) return send(res, 400, { error: 'Фото слишком большое или неподдерживаемого формата' });
