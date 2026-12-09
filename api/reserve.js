@@ -1,4 +1,4 @@
-import { redis, K, newId, clip, parse, send, guard, publicItem, body } from '../lib/db.js';
+import { redis, K, PEOPLE, newId, clip, parse, send, guard, publicItem, body } from '../lib/db.js';
 
 // Someone else promises to gift an item. Owner's UI hides this so the surprise stays.
 export default async function handler(req, res) {
@@ -8,6 +8,7 @@ export default async function handler(req, res) {
   try {
     const pid = String(b.personId || '');
     const iid = String(b.itemId || '');
+    if (!PEOPLE.some((x) => x.id === pid)) return send(res, 404, { error: 'Человек не найден' });
     const cur = parse(await redis.hget(K.items(pid), iid));
     if (!cur) return send(res, 404, { error: 'Желание не найдено' });
 

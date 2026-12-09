@@ -148,8 +148,8 @@
   .preview{position:relative;margin-top:10px;display:none}
   .preview img{width:100%;max-height:240px;object-fit:cover;border-radius:12px;display:block}
   .preview button{position:absolute;top:8px;right:8px}
-  .pickname{display:flex;flex-direction:column;gap:8px;max-height:260px;overflow:auto;margin-top:8px}
-  .pickname button{text-align:left;display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--text);cursor:pointer;font:inherit}
+  .pickname{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+  .pickname button{text-align:left;display:flex;gap:10px;align-items:center;padding:12px 12px;font-weight:700;font-size:16px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--text);cursor:pointer;font:inherit}
   .pickname button.on{border-color:var(--gold);background:rgba(243,201,105,.15)}
   .lightbox img{max-width:94vw;max-height:88vh;border-radius:16px;box-shadow:0 30px 80px #000}
 
@@ -172,6 +172,11 @@
     .wrap{padding:0 14px 120px}
     .profile{padding:20px}
     .countdown div{min-width:58px}
+    .grid{grid-template-columns:1fr 1fr;gap:12px}
+    .pcard{padding:16px 14px}
+    .pcard .ava{width:50px;height:50px;font-size:26px;margin-bottom:10px}
+    .pcard h3{font-size:17px}
+    .pcard .count{margin-top:10px;font-size:12px}
   }
 </style>
 </head>
@@ -236,24 +241,25 @@ const ini = p => esc((p?.name||'?').trim().charAt(0).toUpperCase());
 const EMOJIS = ['🎅','🤶','🦌','⛄','🎄','🎁','❄️','🧸','🍪','⭐','🔔','🦊','🐧','🍊','☕','🎓'];
 const LS = { get(k,d){ try{ return JSON.parse(localStorage.getItem(k)) ?? d; }catch{ return d; } }, set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch{} } };
 let state = { people: [], loaded: false, q: '' };
-let session = LS.get('iseSession', null);      // {personId, token}
+let session = LS.get('iseMe', null) ? { personId: LS.get('iseMe', null) } : null;   // who am I (no registration)
+function setMe(id){ session = id ? { personId: id } : null; LS.set('iseMe', id || null); }
 let myReserves = LS.get('iseReserves', {});    // itemId -> rk
 let myName = LS.get('iseGuestName', '');
 
 async function api(path, { method='GET', body, auth=false } = {}){
   const headers = { 'Content-Type': 'application/json' };
-  if (auth && session) headers['x-token'] = session.token;
+  if (auth && session) headers['x-person'] = session.personId;
   const r = await fetch(path, { method, headers, body: body ? JSON.stringify(body) : undefined });
   let data = {}; try { data = await r.json(); } catch {}
   if (!r.ok) {
-    if (r.status === 401 && auth) { session = null; LS.set('iseSession', null); }
+    if (r.status === 401 && auth) setMe(null);
     throw new Error(data.error || 'Что-то пошло не так');
   }
   return data;
 }
 async function load(){
   try { const d = await api('/api/data'); state.people = d.people; state.loaded = true;
-    if (session && !state.people.find(p => p.id === session.personId)) { session = null; LS.set('iseSession', null); }
+    if (session && !state.people.find(p => p.id === session.personId)) setMe(null);
   } catch(e){ state.loaded = true; toast('⚠️ ' + e.message); }
   render();
 }
@@ -321,14 +327,13 @@ function renderHome(){
     <h1>Career Center ISE<br><span class="gold">Wishlists</span></h1>
     <div class="cta">
       ${me
-        ? `<a class="btn btn-gold" href="#/p/${me.id}">🎄 Мой вишлист</a>${isClosed() ? '' : '<button class="btn btn-glass" data-act="add-item">＋ Добавить желание</button>'}`
-        : `${isClosed() ? '' : '<button class="btn btn-gold" data-act="create">🎄 Создать свой вишлист</button>'}<button class="btn btn-glass" data-act="login">${isClosed() ? 'Войти в свой вишлист' : 'Уже есть? Войти'}</button>`}
+        ? `<a class="btn btn-gold" href="#/p/${me.id}">🎄 Мой вишлист · ${esc(me.name)}</a>${isClosed() ? '' : '<button class="btn btn-glass" data-act="add-item">＋ Добавить желание</button>'}<button class="btn btn-glass" data-act="who">Я не ${esc(me.name)}</button>`
+        : `<button class="btn btn-gold" data-act="who">🎄 Выбрать, кто я</button>`}
     </div>
     ${countdown()}
   </header>
   <div class="toolbar">
-    <h2>Вишлисты ${state.people.length ? `<span style="color:var(--gold);font-size:20px">· ${state.people.length}</span>` : ''}</h2>
-    <label class="search" style="margin:0"><span>🔎</span><input id="q" placeholder="Найти по имени…" value="${esc(state.q)}"></label>
+    <h2>Вишлисты</h2>
   </div>
   ${!state.loaded ? `<div class="loader">❄️</div>` :
     list.length ? `<div class="grid">${list.map(p => `
@@ -336,7 +341,6 @@ function renderHome(){
         ${isMe(p.id) ? '<span class="me">Это я</span>' : ''}
         <div class="ava ini">${ini(p)}</div>
         <h3>${esc(p.name)}</h3>
-        <div class="role">${esc(p.role || '')}</div>
         <div class="count">🎁 ${p.items.length} ${plural(p.items.length,['желание','желания','желаний'])}</div>
         <div class="ribbon">🎁</div>
       </article>`).join('')}</div>`
@@ -360,11 +364,10 @@ function renderPerson(pid){
     </div>
     <div class="actions">
       ${mine ? `${isClosed() ? '' : '<button class="btn btn-gold" data-act="add-item">＋ Добавить желание</button>'}
-                <button class="btn btn-glass btn-sm" data-act="edit-me">✏️ Профиль</button>
                 <button class="btn btn-glass btn-sm" data-act="share">🔗 Ссылка</button>
-                <button class="btn btn-glass btn-sm" data-act="logout">Выйти</button>`
+                <button class="btn btn-glass btn-sm" data-act="logout">Это не я</button>`
              : `<button class="btn btn-glass btn-sm" data-act="share">🔗 Поделиться</button>
-                ${session ? '' : `<button class="btn btn-glass btn-sm" data-act="login" data-pid="${p.id}">Это я — войти</button>`}`}
+                ${session ? '' : `<button class="btn btn-gold btn-sm" data-act="iam" data-pid="${p.id}">Это я</button>`}`}
     </div>
   </section>
   ${p.items.length ? `<div class="items">${p.items.map(it => itemCard(p, it, mine)).join('')}</div>`
@@ -407,72 +410,19 @@ function render(){
 addEventListener('hashchange', () => { render(); scrollTo({ top: 0, behavior: 'smooth' }); });
 
 /* ================= Forms ================= */
-function profileForm(p){
-  const edit = !!p;
+function whoForm(){
   openModal(`
-    <h3>${edit ? 'Мой профиль' : 'Новый вишлист 🎄'}</h3>
-    <p class="hint">${edit ? 'Измени своё имя.' : 'Введи имя и придумай PIN — и сразу можно добавлять желания.'}</p>
-    <label for="f-name">Имя и фамилия *</label><input id="f-name" maxlength="60" placeholder="Например: Айгерим Нурланова" value="${esc(p?.name||'')}">
-    ${edit ? '' : `<label for="f-pin">PIN-код (4–8 цифр) *</label><input id="f-pin" inputmode="numeric" maxlength="8" placeholder="••••" autocomplete="new-password">
-    <p class="hint" style="margin-top:6px">PIN нужен, чтобы зайти в свой вишлист с другого телефона или компьютера. Запомни его!</p>`}
-    <div class="foot">
-      ${edit ? `<button class="btn btn-glass btn-sm" id="del-me" style="margin-right:auto">Удалить вишлист</button>` : ''}
-      <button class="btn btn-glass" data-close>Отмена</button>
-      <button class="btn btn-gold" id="save">${edit ? 'Сохранить' : 'Создать'}</button>
-    </div>`, s => {
-      const pin = $('#f-pin', s); if (pin) pin.oninput = () => pin.value = pin.value.replace(/\D/g,'');
-      $('#save', s).onclick = async (ev) => {
-        const btn = ev.currentTarget; btn.disabled = true;
-        const payload = { name: $('#f-name',s).value };
-        try {
-          if (edit) { await api('/api/person', { method:'PATCH', body: payload, auth:true }); toast('Профиль сохранён ✨'); closeModal(); await load(); }
-          else {
-            payload.pin = pin.value;
-            const d = await api('/api/person', { method:'POST', body: payload });
-            session = { personId: d.person.id, token: d.token }; LS.set('iseSession', session);
-            if (!myName) { myName = d.person.name; LS.set('iseGuestName', myName); }
-            closeModal(); toast('Вишлист создан! Добавь первое желание 🎁');
-            await load(); location.hash = '#/p/' + d.person.id;
-          }
-        } catch(e){ toast('⚠️ ' + e.message); btn.disabled = false; }
-      };
-      const del = $('#del-me', s);
-      if (del) del.onclick = async () => {
-        if (!(await confirmBox('Удалить вишлист?', 'Профиль и все желания будут удалены навсегда.'))) return;
-        try { await api('/api/person', { method:'DELETE', auth:true }); session=null; LS.set('iseSession', null); toast('Вишлист удалён'); location.hash = '#/'; await load(); }
-        catch(e){ toast('⚠️ ' + e.message); }
-      };
+    <h3>Кто ты? 🎄</h3>
+    <p class="hint">Выбери себя — и сможешь добавлять желания в свой вишлист.</p>
+    <div class="pickname" id="pick">${state.people.map(p =>
+      `<button type="button" data-p="${p.id}" class="${isMe(p.id)?'on':''}"><span class="mini-ini">${ini(p)}</span>${esc(p.name)}</button>`).join('')}</div>`, s => {
+      $('#pick', s).onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; iAm(b.dataset.p); };
     });
 }
-
-function loginForm(pid){
-  let chosen = pid || '';
-  const people = state.people;
-  if (!people.length) return toast('Пока нет ни одного вишлиста — создай свой!');
-  openModal(`
-    <h3>Вход в свой вишлист</h3>
-    <p class="hint">Выбери себя и введи PIN, который ты задал(а) при создании.</p>
-    ${pid ? '' : `<label>Кто ты?</label><input id="l-s" placeholder="Поиск по имени…"><div class="pickname" id="pick"></div>`}
-    ${pid ? `<p style="margin:16px 0 0;font-weight:700">🎄 ${esc(people.find(p=>p.id===pid)?.name||'')}</p>` : ''}
-    <label for="l-pin">PIN-код</label><input id="l-pin" inputmode="numeric" maxlength="8" placeholder="••••" type="password" autocomplete="current-password">
-    <div class="foot"><button class="btn btn-glass" data-close>Отмена</button><button class="btn btn-gold" id="go">Войти</button></div>`, s => {
-      const pick = $('#pick', s);
-      const draw = (q='') => { if (!pick) return; pick.innerHTML = people.filter(p => p.name.toLowerCase().includes(q.toLowerCase())).map(p =>
-        `<button type="button" data-p="${p.id}" class="${p.id===chosen?'on':''}"><span class="mini-ini">${ini(p)}</span>${esc(p.name)}</button>`).join('') || '<span class="hint">Никого не нашли</span>'; };
-      draw();
-      if (pick) { pick.onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; chosen = b.dataset.p; draw($('#l-s',s).value); $('#l-pin',s).focus(); };
-        $('#l-s', s).oninput = e => draw(e.target.value); }
-      const pin = $('#l-pin', s); pin.oninput = () => pin.value = pin.value.replace(/\D/g,'');
-      const go = async () => {
-        if (!chosen) return toast('Выбери своё имя в списке');
-        try { const d = await api('/api/login', { method:'POST', body:{ personId: chosen, pin: pin.value } });
-          session = { personId: d.person.id, token: d.token }; LS.set('iseSession', session);
-          if (!myName) { myName = d.person.name; LS.set('iseGuestName', myName); }
-          closeModal(); toast(`С возвращением, ${d.person.name}! ✨`); location.hash = '#/p/' + d.person.id; render();
-        } catch(e){ toast('⚠️ ' + e.message); }
-      };
-      $('#go', s).onclick = go; pin.onkeydown = e => { if (e.key === 'Enter') go(); };
-    });
+function iAm(id){
+  const p = state.people.find(x => x.id === id); if (!p) return;
+  setMe(id); closeModal(); toast(`Привет, ${p.name}! ✨`);
+  if (location.hash === '#/p/' + id) render(); else location.hash = '#/p/' + id;
 }
 
 function itemForm(item){
@@ -529,11 +479,10 @@ document.addEventListener('click', async e => {
   const act = a.dataset.act; const me = session && state.people.find(p => p.id === session.personId);
   const p = state.people.find(x => x.id === route().id);
   switch (act) {
-    case 'create': if (isClosed()) return toast('Дедлайн прошёл — новые вишлисты не принимаются'); profileForm(); break;
-    case 'login': loginForm(a.dataset.pid); break;
-    case 'edit-me': me && profileForm(me); break;
-    case 'logout': session = null; LS.set('iseSession', null); toast('Вы вышли'); render(); break;
-    case 'add-item': if (isClosed()) return toast('Дедлайн прошёл — новые желания не принимаются'); if (!session) return profileForm(); itemForm(); break;
+    case 'who': whoForm(); break;
+    case 'iam': iAm(a.dataset.pid); break;
+    case 'logout': setMe(null); render(); whoForm(); break;
+    case 'add-item': if (isClosed()) return toast('Дедлайн прошёл — новые желания не принимаются'); if (!session) return whoForm(); itemForm(); break;
     case 'edit-item': itemForm(me.items.find(i => i.id === a.dataset.id)); break;
     case 'del-item':
       if (await confirmBox('Удалить желание?', 'Это действие нельзя отменить.')) {

@@ -3,8 +3,8 @@ import { redis, K, newId, clip, cleanLink, validImage, parse, send, guard, authP
 export default async function handler(req, res) {
   if (!guard(res)) return;
   try {
-    const me = await authPerson(req);
-    if (!me) return send(res, 401, { error: 'Нужно войти в свой вишлист' });
+    const me = authPerson(req);
+    if (!me) return send(res, 401, { error: 'Сначала выбери, кто ты' });
     const b = body(req);
 
     if (req.method === 'POST') {
