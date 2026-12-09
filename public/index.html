@@ -138,6 +138,8 @@
   .sheet .x{position:absolute;top:14px;right:14px;background:var(--glass);border:1px solid var(--line);color:var(--text);width:34px;height:34px;border-radius:50%;cursor:pointer;font-size:16px}
   .sheet .foot{display:flex;gap:10px;justify-content:flex-end;margin-top:22px;flex-wrap:wrap}
   @keyframes fade{from{opacity:0}to{opacity:1}}
+  .ava.ini{font-family:'Playfair Display',serif;font-weight:800;color:var(--gold)}
+  .mini-ini{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:var(--gold);border:1.5px solid rgba(243,201,105,.6);flex:none}
   .emojis{display:flex;flex-wrap:wrap;gap:8px}
   .emojis button{font-size:24px;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);cursor:pointer}
   .emojis button.on{border-color:var(--gold);background:rgba(243,201,105,.2);box-shadow:0 0 0 2px rgba(243,201,105,.35)}
@@ -230,6 +232,7 @@
 /* ================= State & API ================= */
 const DEADLINE = Date.parse('2026-12-25T13:00:00+05:00');
 const isClosed = () => Date.now() >= DEADLINE;
+const ini = p => esc((p?.name||'?').trim().charAt(0).toUpperCase());
 const EMOJIS = ['🎅','🤶','🦌','⛄','🎄','🎁','❄️','🧸','🍪','⭐','🔔','🦊','🐧','🍊','☕','🎓'];
 const LS = { get(k,d){ try{ return JSON.parse(localStorage.getItem(k)) ?? d; }catch{ return d; } }, set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch{} } };
 let state = { people: [], loaded: false, q: '' };
@@ -318,7 +321,7 @@ function renderHome(){
     <h1>Career Center ISE<br><span class="gold">Wishlists</span></h1>
     <div class="cta">
       ${me
-        ? `<a class="btn btn-gold" href="#/p/${me.id}">${esc(me.emoji)} Мой вишлист</a>${isClosed() ? '' : '<button class="btn btn-glass" data-act="add-item">＋ Добавить желание</button>'}`
+        ? `<a class="btn btn-gold" href="#/p/${me.id}">🎄 Мой вишлист</a>${isClosed() ? '' : '<button class="btn btn-glass" data-act="add-item">＋ Добавить желание</button>'}`
         : `${isClosed() ? '' : '<button class="btn btn-gold" data-act="create">🎄 Создать свой вишлист</button>'}<button class="btn btn-glass" data-act="login">${isClosed() ? 'Войти в свой вишлист' : 'Уже есть? Войти'}</button>`}
     </div>
     ${countdown()}
@@ -331,11 +334,11 @@ function renderHome(){
     list.length ? `<div class="grid">${list.map(p => `
       <article class="pcard glass" data-open="${p.id}" tabindex="0">
         ${isMe(p.id) ? '<span class="me">Это я</span>' : ''}
-        <div class="ava">${esc(p.emoji)}</div>
+        <div class="ava ini">${ini(p)}</div>
         <h3>${esc(p.name)}</h3>
         <div class="role">${esc(p.role || '')}</div>
         <div class="count">🎁 ${p.items.length} ${plural(p.items.length,['желание','желания','желаний'])}</div>
-        <div class="ribbon">${esc(p.emoji)}</div>
+        <div class="ribbon">🎁</div>
       </article>`).join('')}</div>`
     : `<div class="empty glass"><div class="big">⛄</div>${q ? 'Никого не нашли' : 'Пока здесь пусто — будь первым, кто создаст вишлист!'}</div>`}
   ${footer()}`;
@@ -349,7 +352,7 @@ function renderPerson(pid){
   return `
   <div class="back"><a class="btn btn-glass btn-sm" href="#/">← Все вишлисты</a></div>
   <section class="profile glass">
-    <div class="ava">${esc(p.emoji)}</div>
+    <div class="ava ini">${ini(p)}</div>
     <div class="info">
       <h2>${esc(p.name)}</h2>
       ${p.role ? `<div class="role">${esc(p.role)}</div>` : ''}
@@ -405,15 +408,11 @@ addEventListener('hashchange', () => { render(); scrollTo({ top: 0, behavior: 's
 
 /* ================= Forms ================= */
 function profileForm(p){
-  const edit = !!p; let emoji = p?.emoji || '🎅';
+  const edit = !!p;
   openModal(`
     <h3>${edit ? 'Мой профиль' : 'Новый вишлист 🎄'}</h3>
-    <p class="hint">${edit ? 'Измени данные о себе.' : 'Расскажи немного о себе — и сразу можно добавлять желания.'}</p>
-    <label>Аватар</label>
-    <div class="emojis" id="em">${EMOJIS.map(e => `<button type="button" class="${e===emoji?'on':''}" data-e="${e}">${e}</button>`).join('')}</div>
+    <p class="hint">${edit ? 'Измени своё имя.' : 'Введи имя и придумай PIN — и сразу можно добавлять желания.'}</p>
     <label for="f-name">Имя и фамилия *</label><input id="f-name" maxlength="60" placeholder="Например: Айгерим Нурланова" value="${esc(p?.name||'')}">
-    <label for="f-role">Кто ты</label><input id="f-role" maxlength="80" placeholder="Например: BBA in IT, 2 курс / Career Center" value="${esc(p?.role||'')}">
-    <label for="f-bio">О себе / подсказки Санте</label><textarea id="f-bio" maxlength="400" placeholder="Размер одежды, любимые цвета, что точно НЕ дарить…">${esc(p?.bio||'')}</textarea>
     ${edit ? '' : `<label for="f-pin">PIN-код (4–8 цифр) *</label><input id="f-pin" inputmode="numeric" maxlength="8" placeholder="••••" autocomplete="new-password">
     <p class="hint" style="margin-top:6px">PIN нужен, чтобы зайти в свой вишлист с другого телефона или компьютера. Запомни его!</p>`}
     <div class="foot">
@@ -421,11 +420,10 @@ function profileForm(p){
       <button class="btn btn-glass" data-close>Отмена</button>
       <button class="btn btn-gold" id="save">${edit ? 'Сохранить' : 'Создать'}</button>
     </div>`, s => {
-      $('#em', s).onclick = e => { const b = e.target.closest('[data-e]'); if(!b) return; emoji = b.dataset.e; s.querySelectorAll('#em button').forEach(x => x.classList.toggle('on', x===b)); };
       const pin = $('#f-pin', s); if (pin) pin.oninput = () => pin.value = pin.value.replace(/\D/g,'');
       $('#save', s).onclick = async (ev) => {
         const btn = ev.currentTarget; btn.disabled = true;
-        const payload = { name: $('#f-name',s).value, role: $('#f-role',s).value, bio: $('#f-bio',s).value, emoji };
+        const payload = { name: $('#f-name',s).value };
         try {
           if (edit) { await api('/api/person', { method:'PATCH', body: payload, auth:true }); toast('Профиль сохранён ✨'); closeModal(); await load(); }
           else {
@@ -455,12 +453,12 @@ function loginForm(pid){
     <h3>Вход в свой вишлист</h3>
     <p class="hint">Выбери себя и введи PIN, который ты задал(а) при создании.</p>
     ${pid ? '' : `<label>Кто ты?</label><input id="l-s" placeholder="Поиск по имени…"><div class="pickname" id="pick"></div>`}
-    ${pid ? `<p style="margin:16px 0 0;font-weight:700">${esc(people.find(p=>p.id===pid)?.emoji||'')} ${esc(people.find(p=>p.id===pid)?.name||'')}</p>` : ''}
+    ${pid ? `<p style="margin:16px 0 0;font-weight:700">🎄 ${esc(people.find(p=>p.id===pid)?.name||'')}</p>` : ''}
     <label for="l-pin">PIN-код</label><input id="l-pin" inputmode="numeric" maxlength="8" placeholder="••••" type="password" autocomplete="current-password">
     <div class="foot"><button class="btn btn-glass" data-close>Отмена</button><button class="btn btn-gold" id="go">Войти</button></div>`, s => {
       const pick = $('#pick', s);
       const draw = (q='') => { if (!pick) return; pick.innerHTML = people.filter(p => p.name.toLowerCase().includes(q.toLowerCase())).map(p =>
-        `<button type="button" data-p="${p.id}" class="${p.id===chosen?'on':''}"><span style="font-size:22px">${esc(p.emoji)}</span>${esc(p.name)}</button>`).join('') || '<span class="hint">Никого не нашли</span>'; };
+        `<button type="button" data-p="${p.id}" class="${p.id===chosen?'on':''}"><span class="mini-ini">${ini(p)}</span>${esc(p.name)}</button>`).join('') || '<span class="hint">Никого не нашли</span>'; };
       draw();
       if (pick) { pick.onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; chosen = b.dataset.p; draw($('#l-s',s).value); $('#l-pin',s).focus(); };
         $('#l-s', s).oninput = e => draw(e.target.value); }
