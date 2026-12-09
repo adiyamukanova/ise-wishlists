@@ -1,0 +1,11 @@
+{
+  "name": "ise-wishlists",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Career Center ISE Wishlists — New Year wishlists for MNU",
+  "type": "module",
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "@upstash/redis": "^1.41.1"
+  }
+}
