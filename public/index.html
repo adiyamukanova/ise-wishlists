@@ -162,7 +162,7 @@
   .dl-label{margin-top:24px;color:var(--muted);font-size:14px}
   .dl-label b{color:var(--gold)}
   .deadline{display:inline-block;margin-top:24px;padding:12px 18px;color:var(--gold);font-weight:700}
-  .countdown{display:flex;gap:10px;justify-content:center;margin-top:12px}
+  .countdown{display:flex;gap:10px;justify-content:center;margin-top:24px}
   .countdown div{min-width:68px;padding:10px 8px;text-align:center}
   .countdown b{display:block;font-size:24px;font-family:'Playfair Display',serif}
   .countdown small{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.1em}
@@ -304,8 +304,7 @@ function countdown(){
   let d = DEADLINE - Date.now();
   if (d <= 0) return `<div class="deadline glass">⏰ Приём вишлистов закрыт · дедлайн был 25 декабря в 13:00</div>`;
   const D = Math.floor(d/864e5); d -= D*864e5; const H = Math.floor(d/36e5); d -= H*36e5; const M = Math.floor(d/6e4);
-  return `<div class="dl-label">⏰ Дедлайн: <b>25 декабря, 13:00</b> — успей заполнить вишлист!</div>
-  <div class="countdown"><div class="glass"><b>${D}</b><small>${plural(D,['день','дня','дней'])}</small></div><div class="glass"><b>${H}</b><small>${plural(H,['час','часа','часов'])}</small></div><div class="glass"><b>${M}</b><small>${plural(M,['минута','минуты','минут'])}</small></div></div>`;
+  return `<div class="countdown"><div class="glass"><b>${D}</b><small>${plural(D,['день','дня','дней'])}</small></div><div class="glass"><b>${H}</b><small>${plural(H,['час','часа','часов'])}</small></div><div class="glass"><b>${M}</b><small>${plural(M,['минута','минуты','минут'])}</small></div></div>`;
 }
 
 function renderHome(){
@@ -317,7 +316,6 @@ function renderHome(){
   <header class="hero">
     <span class="eyebrow">✦ Maqsut Narikbayev University · ${year} ✦</span>
     <h1>Career Center ISE<br><span class="gold">Wishlists</span></h1>
-    <p class="sub">Создай свой новогодний вишлист, добавь желания с описанием, ссылкой и фото — и пусть Тайный Санта точно знает, что тебя порадует 🎁</p>
     <div class="cta">
       ${me
         ? `<a class="btn btn-gold" href="#/p/${me.id}">${esc(me.emoji)} Мой вишлист</a>${isClosed() ? '' : '<button class="btn btn-glass" data-act="add-item">＋ Добавить желание</button>'}`
